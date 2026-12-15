@@ -1,0 +1,10 @@
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/nocta_black</item>
+        <item name="android:statusBarColor">@color/nocta_status_bar</item>
+        <item name="android:navigationBarColor">@color/nocta_black</item>
+        <item name="colorPrimary">@color/nocta_red</item>
+        <item name="colorPrimaryDark">@color/nocta_black</item>
+        <item name="colorAccent">@color/nocta_yellow</item>
+    </style>
+</resources>

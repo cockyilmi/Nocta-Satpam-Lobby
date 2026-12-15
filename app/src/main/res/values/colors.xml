@@ -1,0 +1,6 @@
+<resources>
+    <color name="nocta_black">#0A0A0A</color>
+    <color name="nocta_red">#D81E1E</color>
+    <color name="nocta_yellow">#FFC400</color>
+    <color name="nocta_status_bar">#000000</color>
+</resources>
