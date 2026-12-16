@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="HD Enhance" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="14dp"
+            android:text="Perbesar &amp; pertajam foto/video secara offline di HP (tanpa server)."
+            android:textColor="@color/text_muted"
+            android:textSize="12.5sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="16dp">
+
+            <Button
+                android:id="@+id/subTabPhoto"
+                style="@style/ChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:selected="true"
+                android:text="Foto" />
+
+            <Button
+                android:id="@+id/subTabVideo"
+                style="@style/ChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Video" />
+        </LinearLayout>
+
+        <!-- ===== PANEL FOTO ===== -->
+        <LinearLayout
+            android:id="@+id/panelPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/btnPickPhoto"
+                style="@style/PrimaryButton"
+                android:background="@drawable/bg_button_outline"
+                android:textColor="@color/nocta_yellow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="🖼 Pilih Foto" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="Perbesar"
+                android:textColor="@color/nocta_yellow_soft"
+                android:textStyle="bold"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/photoScaleRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button android:id="@+id/scale2x" style="@style/ChipButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp" android:selected="true" android:text="2x" />
+                <Button android:id="@+id/scale3x" style="@style/ChipButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp" android:text="3x" />
+                <Button android:id="@+id/scale4x" style="@style/ChipButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="4x" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnEnhancePhoto"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="✨ Enhance Foto" />
+
+            <LinearLayout
+                android:id="@+id/photoPreviewBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="12dp"
+                android:layout_marginTop="16dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/photoPreviewImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:scaleType="fitCenter" />
+
+                <Button
+                    android:id="@+id/btnSavePhoto"
+                    style="@style/SaveButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="💾 Simpan Hasil" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/photoStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:textSize="12.5sp"
+                android:textColor="@color/text_muted" />
+        </LinearLayout>
+
+        <!-- ===== PANEL VIDEO ===== -->
+        <LinearLayout
+            android:id="@+id/panelVideo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/btnPickVideo"
+                style="@style/PrimaryButton"
+                android:background="@drawable/bg_button_outline"
+                android:textColor="@color/nocta_yellow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="🎬 Pilih Video" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="Perbesar"
+                android:textColor="@color/nocta_yellow_soft"
+                android:textStyle="bold"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/videoScaleRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button android:id="@+id/scale15x" style="@style/ChipButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp" android:selected="true" android:text="1.5x" />
+                <Button android:id="@+id/scale2xVideo" style="@style/ChipButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="2x" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnEnhanceVideo"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="✨ Enhance Video" />
+
+            <TextView
+                android:id="@+id/videoStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:textSize="12.5sp"
+                android:textColor="@color/text_muted" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="Proses 100% di HP. Durasi video lama = proses lebih lama."
+                android:textSize="11sp"
+                android:textColor="@color/text_muted" />
+        </LinearLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
