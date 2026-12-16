@@ -1,0 +1,17 @@
+<resources>
+    <color name="nocta_black">#0A0A0A</color>
+    <color name="nocta_black2">#151515</color>
+    <color name="nocta_black3">#1F1F1F</color>
+    <color name="nocta_red">#D81E1E</color>
+    <color name="nocta_red_dark">#6E0A0A</color>
+    <color name="nocta_yellow">#FFC400</color>
+    <color name="nocta_yellow_soft">#FFE066</color>
+    <color name="nocta_orange">#FF8F00</color>
+    <color name="text_primary">#F2F2F2</color>
+    <color name="text_muted">#9A9A9A</color>
+    <color name="border">#2A2A2A</color>
+    <color name="success">#7DD87D</color>
+    <color name="error_red">#FF6B6B</color>
+    <color name="whatsapp_green">#25D366</color>
+    <color name="transparent">#00000000</color>
+</resources>
