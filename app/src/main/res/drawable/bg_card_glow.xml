@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/nocta_black2" />
+            <corners android:radius="14dp" />
+            <stroke android:width="1dp" android:color="@color/nocta_yellow" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#22FFC400"
+                android:endColor="#00000000" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</layer-list>
