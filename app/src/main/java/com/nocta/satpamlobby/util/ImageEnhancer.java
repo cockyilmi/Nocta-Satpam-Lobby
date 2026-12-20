@@ -2,26 +2,34 @@ package com.nocta.satpamlobby.util;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.Rect;
 
 /**
  * HD Enhance foto - 100% offline, tanpa API/server.
  *
- * Alur: upscale bertahap (maks 2x per langkah supaya tepi lebih halus daripada
- * lompatan besar sekaligus) -> sedikit tambah saturasi -> unsharp mask
- * (detail = asli - versi blur, ditambahkan balik) dengan ambang kecil supaya
- * noise/kompresi JPEG tidak ikut dipertajam.
+ * Algoritma sama dengan Nocta.html (Foto HD):
+ *  1. Upscale kualitas tinggi (bertahap, maks 2x per langkah) sampai batas 3840 px sisi terpanjang.
+ *  2. Sharpen konvolusi 3x3:  piksel + k * (4*piksel - atas - bawah - kiri - kanan),
+ *     k = ketajaman/100 * 0.85  (default ketajaman 45).
+ *  3. Kejernihan (clarity): kontras di sekitar abu-abu tengah, faktor = 1 + kejernihan/100 * 0.38
+ *     (default kejernihan 30).
  *
- * Ini bukan AI super-resolution: detail yang memang tidak ada di foto asli
- * tidak bisa "dikarang". Hasilnya = lebih besar, lebih tajam, lebih bersih.
+ * Ini bukan AI super-resolution: detail yang memang tidak ada di foto asli tidak bisa "dikarang".
  */
 public class ImageEnhancer {
 
-    private static final int MAX_SIDE = 3600; // batas aman supaya tidak OOM di HP
+    public static final int DEFAULT_SHARPNESS = 45;
+    public static final int DEFAULT_CLARITY = 30;
 
-    public static Bitmap enhance(Bitmap src, float scale, float sharpenAmount) {
+    private static final int MAX_SIDE = 3840; // sama dengan batas versi HTML
+
+    public static Bitmap enhance(Bitmap src, float scale) {
+        return enhance(src, scale, DEFAULT_SHARPNESS, DEFAULT_CLARITY);
+    }
+
+    /** @param sharpness 0..100, @param clarity 0..100 */
+    public static Bitmap enhance(Bitmap src, float scale, int sharpness, int clarity) {
         int targetW = Math.round(src.getWidth() * scale);
         int targetH = Math.round(src.getHeight() * scale);
         float cap = Math.min(1f, (float) MAX_SIDE / Math.max(targetW, targetH));
@@ -30,82 +38,78 @@ public class ImageEnhancer {
 
         Bitmap cur = src;
         boolean curIsSrc = true;
-        // Naik bertahap, maksimal 2x per langkah.
+        // Naik bertahap, maksimal 2x per langkah (tepi lebih halus daripada lompatan besar sekaligus).
         while (cur.getWidth() * 2 < w || cur.getHeight() * 2 < h) {
-            Bitmap next = drawScaled(cur, cur.getWidth() * 2, cur.getHeight() * 2, false);
+            Bitmap next = drawScaled(cur, cur.getWidth() * 2, cur.getHeight() * 2);
             if (!curIsSrc) cur.recycle();
             cur = next;
             curIsSrc = false;
         }
-        Bitmap scaled = drawScaled(cur, w, h, true); // langkah terakhir + warna
+        Bitmap scaled = drawScaled(cur, w, h);
         if (!curIsSrc) cur.recycle();
 
-        unsharp(scaled, Math.max(2, Math.round(scale)), sharpenAmount);
+        float sharpAmt = Math.max(0, Math.min(100, sharpness)) / 100f * 0.85f;
+        float clarityAmt = Math.max(0, Math.min(100, clarity)) / 100f * 0.38f;
+        sharpenAndClarity(scaled, sharpAmt, clarityAmt);
         return scaled;
     }
 
-    private static Bitmap drawScaled(Bitmap src, int w, int h, boolean colorBoost) {
+    private static Bitmap drawScaled(Bitmap src, int w, int h) {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-        if (colorBoost) {
-            ColorMatrix cm = new ColorMatrix();
-            cm.setSaturation(1.08f);
-            paint.setColorFilter(new ColorMatrixColorFilter(cm));
-        }
-        canvas.drawBitmap(src, new android.graphics.Rect(0, 0, src.getWidth(), src.getHeight()),
-                new android.graphics.Rect(0, 0, w, h), paint);
+        canvas.drawBitmap(src, new Rect(0, 0, src.getWidth(), src.getHeight()), new Rect(0, 0, w, h), paint);
         return out;
     }
 
     /**
-     * Unsharp mask hemat memori: versi blur dibuat dengan mengecilkan bitmap
-     * (k x) lalu disampel bilinear per piksel, jadi tidak butuh array penuh kedua.
+     * Sharpen 3x3 + clarity, dikerjakan baris demi baris (hemat memori: hanya 4 baris di RAM).
+     * Tepi gambar memakai tetangga yang dijepit, sama seperti versi HTML.
      */
-    private static void unsharp(Bitmap bmp, int k, float amount) {
+    private static void sharpenAndClarity(Bitmap bmp, float sharpAmt, float clarityAmt) {
+        if (sharpAmt <= 0f && clarityAmt <= 0f) return;
         int w = bmp.getWidth(), h = bmp.getHeight();
-        int sw = Math.max(2, w / k), sh = Math.max(2, h / k);
-        Bitmap smallBmp = Bitmap.createScaledBitmap(bmp, sw, sh, true);
-        int[] small = new int[sw * sh];
-        smallBmp.getPixels(small, 0, sw, 0, 0, sw, sh);
-        smallBmp.recycle();
+        final float cFactor = 1f + clarityAmt;
 
-        final int threshold = 3;
-        int[] row = new int[w];
+        int[] prev = new int[w], cur = new int[w], next = new int[w], out = new int[w];
+        bmp.getPixels(cur, 0, w, 0, 0, w, 1);
+        System.arraycopy(cur, 0, prev, 0, w);               // baris paling atas: tetangga atas = diri sendiri
+        if (h > 1) bmp.getPixels(next, 0, w, 0, 1, w, 1);
+        else System.arraycopy(cur, 0, next, 0, w);
+
         for (int y = 0; y < h; y++) {
-            bmp.getPixels(row, 0, w, 0, y, w, 1);
-            float fy = Math.max(0f, Math.min(sh - 1f, (y + 0.5f) * sh / h - 0.5f));
-            int y0 = (int) fy, y1 = Math.min(sh - 1, y0 + 1);
-            float wy = fy - y0;
             for (int x = 0; x < w; x++) {
-                float fx = Math.max(0f, Math.min(sw - 1f, (x + 0.5f) * sw / w - 0.5f));
-                int x0 = (int) fx, x1 = Math.min(sw - 1, x0 + 1);
-                float wx = fx - x0;
-
-                int p00 = small[y0 * sw + x0], p10 = small[y0 * sw + x1];
-                int p01 = small[y1 * sw + x0], p11 = small[y1 * sw + x1];
-
-                int c = row[x];
-                int a = (c >>> 24);
-                int r = sharpCh((c >> 16) & 0xFF, blur(p00 >> 16, p10 >> 16, p01 >> 16, p11 >> 16, wx, wy), amount, threshold);
-                int g = sharpCh((c >> 8) & 0xFF, blur(p00 >> 8, p10 >> 8, p01 >> 8, p11 >> 8, wx, wy), amount, threshold);
-                int b = sharpCh(c & 0xFF, blur(p00, p10, p01, p11, wx, wy), amount, threshold);
-                row[x] = (a << 24) | (r << 16) | (g << 8) | b;
+                int xl = x > 0 ? x - 1 : x;
+                int xr = x < w - 1 ? x + 1 : x;
+                int c = cur[x], up = prev[x], dn = next[x], lt = cur[xl], rt = cur[xr];
+                out[x] = (c & 0xFF000000)
+                        | (channel(c, up, dn, lt, rt, 16, sharpAmt, cFactor) << 16)
+                        | (channel(c, up, dn, lt, rt, 8, sharpAmt, cFactor) << 8)
+                        | channel(c, up, dn, lt, rt, 0, sharpAmt, cFactor);
             }
-            bmp.setPixels(row, 0, w, 0, y, w, 1);
+            bmp.setPixels(out, 0, w, 0, y, w, 1);
+
+            // geser jendela 3 baris (baris asli yang sudah dibaca tidak berubah)
+            int[] t = prev;
+            prev = cur;
+            cur = next;
+            next = t;
+            if (y + 2 < h) bmp.getPixels(next, 0, w, 0, y + 2, w, 1);
+            else System.arraycopy(cur, 0, next, 0, w);      // baris paling bawah: tetangga bawah = diri sendiri
         }
     }
 
-    private static float blur(int a, int b, int c, int d, float wx, float wy) {
-        float top = (a & 0xFF) * (1 - wx) + (b & 0xFF) * wx;
-        float bot = (c & 0xFF) * (1 - wx) + (d & 0xFF) * wx;
-        return top * (1 - wy) + bot * wy;
-    }
-
-    private static int sharpCh(int orig, float blurred, float amount, int threshold) {
-        float d = orig - blurred;
-        if (Math.abs(d) < threshold) return orig;
-        int v = Math.round(orig + d * amount);
-        return v < 0 ? 0 : Math.min(255, v);
+    private static int channel(int c, int up, int dn, int lt, int rt, int shift, float a, float cf) {
+        int v = (c >> shift) & 0xFF;
+        float f = v;
+        if (a > 0f) {
+            f = v + a * (4f * v - ((up >> shift) & 0xFF) - ((dn >> shift) & 0xFF)
+                    - ((lt >> shift) & 0xFF) - ((rt >> shift) & 0xFF));
+        }
+        float n = f / 255f;
+        if (n < 0f) n = 0f; else if (n > 1f) n = 1f;
+        if (cf != 1f) n = (n - 0.5f) * cf + 0.5f;
+        int o = Math.round(n * 255f);
+        return o < 0 ? 0 : Math.min(255, o);
     }
 }

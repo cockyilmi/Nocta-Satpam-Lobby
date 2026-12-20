@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -42,6 +43,8 @@ public class EnhanceFragment extends BaseFragment {
     private Bitmap enhancedPhoto, originalPhoto;
     private float photoScale = 2f;
     private float videoScale = 1.5f;
+    private int sharpness = ImageEnhancer.DEFAULT_SHARPNESS;
+    private int clarity = ImageEnhancer.DEFAULT_CLARITY;
 
     private Button subTabPhoto, subTabVideo;
     private LinearLayout panelPhoto, panelVideo, photoPreviewBox;
@@ -106,6 +109,30 @@ public class EnhanceFragment extends BaseFragment {
         subTabPhoto.setSelected(true);
         selectPhotoScale(photoScale);
         selectVideoScale(videoScale);
+
+        // Ketajaman & kejernihan (sama seperti slider di Nocta.html)
+        final TextView valSharp = root.findViewById(R.id.valSharp);
+        final TextView valClarity = root.findViewById(R.id.valClarity);
+        SeekBar seekSharp = root.findViewById(R.id.seekSharp);
+        SeekBar seekClarity = root.findViewById(R.id.seekClarity);
+        seekSharp.setProgress(sharpness);
+        seekClarity.setProgress(clarity);
+        valSharp.setText(sharpness + "%");
+        valClarity.setText(clarity + "%");
+        seekSharp.setOnSeekBarChangeListener(new SimpleSeek() {
+            @Override
+            void onValue(int v) {
+                sharpness = v;
+                valSharp.setText(v + "%");
+            }
+        });
+        seekClarity.setOnSeekBarChangeListener(new SimpleSeek() {
+            @Override
+            void onValue(int v) {
+                clarity = v;
+                valClarity.setText(v + "%");
+            }
+        });
 
         subTabPhoto.setOnClickListener(v -> {
             subTabPhoto.setSelected(true);
@@ -212,7 +239,7 @@ public class EnhanceFragment extends BaseFragment {
         final Bitmap src = originalPhoto;
         bg.execute(() -> {
             try {
-                Bitmap result = ImageEnhancer.enhance(src, photoScale, 0.9f);
+                Bitmap result = ImageEnhancer.enhance(src, photoScale, sharpness, clarity);
                 mainHandler.post(() -> {
                     if (originalPhoto != src) { // foto sudah dihapus / diganti selama proses
                         loadingOff();
@@ -333,5 +360,21 @@ public class EnhanceFragment extends BaseFragment {
         try (java.io.InputStream is2 = ctx.getContentResolver().openInputStream(uri)) {
             return BitmapFactory.decodeStream(is2, null, opts2);
         }
+    }
+
+    /** Listener SeekBar yang cukup mengisi onValue(). */
+    private abstract static class SimpleSeek implements SeekBar.OnSeekBarChangeListener {
+        abstract void onValue(int value);
+
+        @Override
+        public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+            onValue(progress);
+        }
+
+        @Override
+        public void onStartTrackingTouch(SeekBar seekBar) { }
+
+        @Override
+        public void onStopTrackingTouch(SeekBar seekBar) { }
     }
 }

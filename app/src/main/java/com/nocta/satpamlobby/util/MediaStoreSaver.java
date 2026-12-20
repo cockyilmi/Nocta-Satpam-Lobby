@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 /**
- * Simpan file hasil (foto lobby, hasil download TikTok, hasil HD enhance)
+ * Simpan file hasil (foto lobby, hasil HD enhance)
  * ke penyimpanan publik device - MediaStore di Android 10+, fallback file
  * langsung di Android 9 ke bawah. Dipakai bersama oleh semua fitur.
  */

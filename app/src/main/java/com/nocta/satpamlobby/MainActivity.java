@@ -3,8 +3,11 @@ package com.nocta.satpamlobby;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
+import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -18,28 +21,39 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.core.content.pm.PackageInfoCompat;
 import androidx.fragment.app.FragmentTransaction;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import com.nocta.satpamlobby.ui.ChatFragment;
 import com.nocta.satpamlobby.ui.EnhanceFragment;
-import com.nocta.satpamlobby.ui.IqcFragment;
 import com.nocta.satpamlobby.ui.LoadingRingView;
 import com.nocta.satpamlobby.ui.LobbyFragment;
 import com.nocta.satpamlobby.ui.NoctaBottomBar;
-import com.nocta.satpamlobby.ui.TiktokFragment;
+import com.nocta.satpamlobby.ui.NotificationsDialog;
+import com.nocta.satpamlobby.ui.ProfileFragment;
+import com.nocta.satpamlobby.ui.QuotesFragment;
+import com.nocta.satpamlobby.util.Api;
+import com.nocta.satpamlobby.util.Session;
+import com.nocta.satpamlobby.util.Ui;
 
 /**
- * Host aktivitas tunggal untuk 3 fitur utama (native, tanpa WebView):
- * Generator Lobby, TikTok Downloader, HD Enhance.
+ * Host aktivitas tunggal: Lobby, Quotes (IQC + Foto Miring), HD Enhance,
+ * Global Chat, dan Profil.
+ *
+ * Juga mengurus: ikon lonceng notifikasi dari owner, dan dialog wajib update APK.
  *
  * Juga menyediakan UI bersama: notifikasi sukses/error di pojok kanan atas
  * dan loading overlay (ikon aplikasi) yang dipakai semua menu.
  */
 public class MainActivity extends AppCompatActivity {
 
-    private static final String[] TAGS = {"lobby", "tiktok", "enhance", "iqc"};
+    private static final String[] TAGS = {"lobby", "quotes", "enhance", "chat", "profile"};
     private static final String KEY_TAB = "tab";
 
-    private final Fragment[] fragments = new Fragment[4];
+    private final Fragment[] fragments = new Fragment[5];
     private int activeIndex = 0;
     private NoctaBottomBar bottomBar;
 
@@ -49,6 +63,21 @@ public class MainActivity extends AppCompatActivity {
     private LoadingRingView loadingRing;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable hideNotifyRunnable = this::dismissNotify;
+
+    // notifikasi dari owner + cek update
+    private View bellDot;
+    private JSONArray notifItems = new JSONArray();
+    private long maxNotifId = 0;
+    private long announcedNotifId = 0;
+    private Dialog updateDialog;
+    private long lastUpdateCheck = 0;
+    private final Runnable notifPoll = new Runnable() {
+        @Override
+        public void run() {
+            refreshNotifications();
+            handler.postDelayed(this, 60000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,6 +96,9 @@ public class MainActivity extends AppCompatActivity {
             dismissNotify();
         });
 
+        bellDot = findViewById(R.id.bellDot);
+        findViewById(R.id.btnBell).setOnClickListener(v -> openNotifications());
+
         findViewById(R.id.btnWaChannel).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.whatsapp_channel_url))));
@@ -82,8 +114,13 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < TAGS.length; i++) {
             Fragment f = fm.findFragmentByTag(TAGS[i]);
             if (f == null) {
-                f = i == 0 ? new LobbyFragment() : (i == 1 ? new TiktokFragment()
-                        : (i == 2 ? new EnhanceFragment() : new IqcFragment()));
+                switch (i) {
+                    case 0: f = new LobbyFragment(); break;
+                    case 1: f = new QuotesFragment(); break;
+                    case 2: f = new EnhanceFragment(); break;
+                    case 3: f = new ChatFragment(); break;
+                    default: f = new ProfileFragment(); break;
+                }
                 tx.add(R.id.fragmentContainer, f, TAGS[i]);
             }
             if (i == activeIndex) tx.show(f); else tx.hide(f);
@@ -125,6 +162,112 @@ public class MainActivity extends AppCompatActivity {
             if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
             v.clearFocus();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.removeCallbacks(notifPoll);
+        handler.post(notifPoll);
+        long now = System.currentTimeMillis();
+        if (now - lastUpdateCheck > 30000) {
+            lastUpdateCheck = now;
+            checkUpdate();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(notifPoll);
+        super.onPause();
+    }
+
+    // ---------------- Notifikasi dari owner (lonceng) ----------------
+
+    /** Ambil daftar notifikasi terbaru dari server (dipanggil tiap 60 detik saat app terbuka). */
+    public void refreshNotifications() {
+        Api.async("GET", "/api/notifications", null, false, (r, e) -> {
+            if (e != null || r == null || isFinishing()) return;
+            JSONArray a = r.optJSONArray("items");
+            notifItems = a == null ? new JSONArray() : a;
+            long seen = Session.lastNotifSeen();
+            int unread = 0;
+            long newestId = 0;
+            String newestTitle = "";
+            for (int i = 0; i < notifItems.length(); i++) {
+                JSONObject o = notifItems.optJSONObject(i);
+                if (o == null) continue;
+                long id = o.optLong("id");
+                if (id > seen) unread++;
+                if (id > newestId) {
+                    newestId = id;
+                    newestTitle = o.optString("title");
+                }
+            }
+            maxNotifId = newestId;
+            bellDot.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
+            if (unread > 0 && newestId > announcedNotifId) {
+                announcedNotifId = newestId;
+                notifySuccess("Notifikasi baru: " + newestTitle);
+            }
+        });
+    }
+
+    private void openNotifications() {
+        Session.setLastNotifSeen(maxNotifId);
+        bellDot.setVisibility(View.GONE);
+        NotificationsDialog.show(this, notifItems, this::refreshNotifications);
+    }
+
+    // ---------------- Wajib update APK ----------------
+
+    private void checkUpdate() {
+        Api.async("GET", "/api/app-version", null, false, (r, e) -> {
+            if (e != null || r == null || isFinishing()) return;
+            int latest = r.optInt("versionCode", 0);
+            String url = r.optString("url", "");
+            if (latest <= 0 || url.isEmpty()) return;
+            int current;
+            String currentName;
+            try {
+                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                current = (int) PackageInfoCompat.getLongVersionCode(pi);
+                currentName = pi.versionName;
+            } catch (Exception ex) {
+                return;
+            }
+            if (latest > current) {
+                showUpdateDialog(r.optString("versionName"), latest, currentName, current,
+                        r.optString("notes"), url, r.optBoolean("force", true));
+            } else if (updateDialog != null && updateDialog.isShowing()) {
+                updateDialog.dismiss();
+            }
+        });
+    }
+
+    private void showUpdateDialog(String newName, int newCode, String curName, int curCode,
+                                  String notes, final String url, boolean force) {
+        if (updateDialog != null && updateDialog.isShowing()) return;
+        View v = getLayoutInflater().inflate(R.layout.dialog_update, null);
+        updateDialog = Ui.dialog(this, v, !force);
+        ((TextView) v.findViewById(R.id.updVersion)).setText(
+                "Versi terbaru " + (newName.isEmpty() ? "" : newName + " ") + "(" + newCode + ")  ·  kamu: "
+                        + curName + " (" + curCode + ")");
+        TextView n = v.findViewById(R.id.updNotes);
+        n.setText(notes);
+        n.setVisibility(notes.isEmpty() ? View.GONE : View.VISIBLE);
+        v.findViewById(R.id.updMsg).setVisibility(force ? View.VISIBLE : View.GONE);
+        v.findViewById(R.id.btnUpdNow).setOnClickListener(x -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (ActivityNotFoundException ex) {
+                notifyError("Tidak ada aplikasi untuk membuka link update");
+            }
+        });
+        View later = v.findViewById(R.id.btnUpdLater);
+        later.setVisibility(force ? View.GONE : View.VISIBLE);
+        later.setOnClickListener(x -> updateDialog.dismiss());
+        Ui.show(updateDialog, this);
     }
 
     // ---------------- Notifikasi pojok kanan atas ----------------

@@ -1,4 +1,6 @@
 <resources>
+    <!-- GANTI dengan alamat server Pterodactyl kamu, contoh: http://123.45.67.89:25565 (tanpa garis miring di akhir) -->
+    <string name="api_base_url">http://node5.lunes.host:3156</string>
     <string name="app_name">Nocta Satpam Lobby</string>
     <string name="whatsapp_channel_url">https://whatsapp.com/channel/0029VbDog6a7NoZvLiLxRj2p</string>
 </resources>

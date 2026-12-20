@@ -5,10 +5,6 @@
         android:icon="@drawable/ic_lobby"
         android:title="Lobby" />
     <item
-        android:id="@+id/nav_tiktok"
-        android:icon="@drawable/ic_tiktok"
-        android:title="TikTok" />
-    <item
         android:id="@+id/nav_enhance"
         android:icon="@drawable/ic_enhance"
         android:title="HD Enhance" />

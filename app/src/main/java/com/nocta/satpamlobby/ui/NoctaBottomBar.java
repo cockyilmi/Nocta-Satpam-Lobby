@@ -26,8 +26,8 @@ public class NoctaBottomBar extends FrameLayout {
         void onSelected(int index);
     }
 
-    private static final int[] ICONS = {R.drawable.ic_lobby, R.drawable.ic_tiktok, R.drawable.ic_enhance, R.drawable.ic_chat};
-    private static final String[] LABELS = {"Lobby", "TikTok", "HD Enhance", "IQC"};
+    private static final int[] ICONS = {R.drawable.ic_lobby, R.drawable.ic_quote, R.drawable.ic_enhance, R.drawable.ic_chat, R.drawable.ic_profile};
+    private static final String[] LABELS = {"Lobby", "Quotes", "Enhance", "Chat", "Profil"};
     private static final int COLOR_ACTIVE_ICON = 0xFF1A0A00;
 
     private final float d;

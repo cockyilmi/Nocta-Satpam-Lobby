@@ -1,3 +1,20 @@
+# NOCTA SATPAM LOBBY v6
+
+Perubahan v6:
+- Menu **Quotes** = IQC + Editor Foto Miring (TikTok Downloader dihapus)
+- **Login / Daftar** (opsional), **Global Chat** (wajib login, 30 pesan terakhir), **Profil** (ubah username & nama)
+- **Notifikasi** dari owner (ikon lonceng) dan **wajib update APK**
+- **HD Enhance foto** memakai algoritma Nocta.html (upscale + sharpen 3x3 + kejernihan), ada slider Ketajaman & Kejernihan
+- Butuh server: lihat folder `nocta-server` (Node.js, Pterodactyl)
+
+WAJIB sebelum build: isi alamat server di `app/src/main/res/values/strings.xml`
+(`api_base_url`, contoh `http://123.45.67.89:25565`).
+
+Rilis versi baru: naikkan `versionCode` dan `versionName` di `app/build.gradle`,
+build APK, upload ke hosting, lalu isi Version Code + link di Panel Owner (menu Profil).
+
+---
+
 # NOCTA SATPAM LOBBY
 
 App Android **native penuh (bukan WebView/HTML sama sekali)**, tema classic
