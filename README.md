@@ -7,6 +7,10 @@ Perubahan v6:
 - **HD Enhance foto** memakai algoritma Nocta.html (upscale + sharpen 3x3 + kejernihan), ada slider Ketajaman & Kejernihan
 - Butuh server: lihat folder `nocta-server` (Node.js, Pterodactyl)
 
+- Dibersihkan: 3 drawable tak terpakai, 1 menu XML sisa (bottom nav lama),
+  1 warna tak terpakai, 2 import tak terpakai, dan dependency
+  `swiperefreshlayout` yang tidak pernah dipakai di layout manapun
+
 WAJIB sebelum build: isi alamat server di `app/src/main/res/values/strings.xml`
 (`api_base_url`, contoh `http://123.45.67.89:25565`).
 

@@ -12,6 +12,5 @@
     <color name="border">#2A2A2A</color>
     <color name="success">#7DD87D</color>
     <color name="error_red">#FF6B6B</color>
-    <color name="whatsapp_green">#25D366</color>
     <color name="transparent">#00000000</color>
 </resources>
